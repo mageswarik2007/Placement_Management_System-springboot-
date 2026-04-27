@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Placement Management System</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',sans-serif;background:#f0f2f5;color:#333}
+  header{background:linear-gradient(135deg,#1a237e,#283593);color:#fff;padding:18px 30px;display:flex;align-items:center;gap:16px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  header h1{font-size:1.6rem;font-weight:700}
+  header span{font-size:.9rem;opacity:.8}
+  .layout{display:flex;min-height:calc(100vh - 60px)}
+  nav{width:220px;background:#fff;border-right:1px solid #e0e0e0;padding:16px 0;position:sticky;top:0;height:calc(100vh - 60px);overflow-y:auto}
+  nav button{display:block;width:100%;text-align:left;padding:12px 20px;border:none;background:none;cursor:pointer;font-size:.93rem;color:#555;transition:all .2s;border-left:3px solid transparent}
+  nav button:hover{background:#e8eaf6;color:#1a237e}
+  nav button.active{background:#e8eaf6;color:#1a237e;font-weight:600;border-left-color:#1a237e}
+  .content{flex:1;padding:28px;overflow-y:auto}
+  .section{display:none}.section.active{display:block}
+  .section-title{font-size:1.4rem;font-weight:700;color:#1a237e;margin-bottom:20px;border-bottom:2px solid #1a237e;padding-bottom:8px}
+  .card{background:#fff;border-radius:10px;padding:22px;margin-bottom:20px;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+  .form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+  .form-group{display:flex;flex-direction:column;gap:5px}
+  .form-group label{font-size:.82rem;font-weight:600;color:#555;text-transform:uppercase;letter-spacing:.04em}
+  .form-group input,.form-group select,.form-group textarea{padding:9px 12px;border:1px solid #ccc;border-radius:6px;font-size:.93rem;transition:border .2s}
+  .form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:#1a237e;box-shadow:0 0 0 3px rgba(26,35,126,.1)}
+  .btn{padding:9px 20px;border:none;border-radius:6px;cursor:pointer;font-size:.9rem;font-weight:600;transition:all .2s}
+  .btn-primary{background:#1a237e;color:#fff}.btn-primary:hover{background:#283593}
+  .btn-success{background:#2e7d32;color:#fff}.btn-success:hover{background:#388e3c}
+  .btn-danger{background:#c62828;color:#fff}.btn-danger:hover{background:#d32f2f}
+  .btn-warning{background:#e65100;color:#fff}.btn-warning:hover{background:#f57c00}
+  .btn-info{background:#01579b;color:#fff}.btn-info:hover{background:#0277bd}
+  .btn-sm{padding:5px 12px;font-size:.82rem}
+  .btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  th{background:#1a237e;color:#fff;padding:11px 14px;text-align:left;font-weight:600}
+  td{padding:10px 14px;border-bottom:1px solid #e0e0e0}
+  tr:hover td{background:#f5f5f5}
+  .badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.78rem;font-weight:700}
+  .badge-placed{background:#e8f5e9;color:#2e7d32}
+  .badge-notplaced{background:#fce4ec;color:#c62828}
+  .badge-pending{background:#fff8e1;color:#e65100}
+  .badge-accepted{background:#e8f5e9;color:#2e7d32}
+  .badge-rejected{background:#fce4ec;color:#c62828}
+  .badge-selected{background:#e8f5e9;color:#2e7d32}
+  .badge-scheduled{background:#e3f2fd;color:#01579b}
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px;margin-bottom:24px}
+  .stat-card{background:#fff;border-radius:10px;padding:18px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.07);border-top:4px solid #1a237e}
+  .stat-card .val{font-size:2rem;font-weight:800;color:#1a237e}
+  .stat-card .lbl{font-size:.82rem;color:#777;margin-top:4px}
+  .toast{position:fixed;bottom:24px;right:24px;padding:14px 20px;border-radius:8px;color:#fff;font-weight:600;z-index:9999;animation:slideIn .3s ease;max-width:360px}
+  .toast-success{background:#2e7d32}.toast-error{background:#c62828}.toast-info{background:#01579b}
+  @keyframes slideIn{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:12px;padding:28px;width:90%;max-width:540px;max-height:85vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+  .modal h3{font-size:1.2rem;color:#1a237e;margin-bottom:18px}
+  .close-btn{float:right;background:none;border:none;font-size:1.4rem;cursor:pointer;color:#888}
+  .search-bar{display:flex;gap:10px;margin-bottom:16px}
+  .search-bar input{flex:1;padding:9px 14px;border:1px solid #ccc;border-radius:6px;font-size:.93rem}
+  .eligibility-result{padding:16px;border-radius:8px;margin-top:14px}
+  .eligible{background:#e8f5e9;border:1px solid #a5d6a7}
+  .not-eligible{background:#fce4ec;border:1px solid #ef9a9a}
+  h3.eligible-title{color:#2e7d32}.h3.not-eligible-title{color:#c62828}
+  .report-section{margin-bottom:24px}
+  .report-section h3{font-size:1.1rem;color:#283593;margin-bottom:12px;padding:8px 14px;background:#e8eaf6;border-radius:6px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>🎓 Placement Management System</h1>
+    <span>Spring Boot + SQLite + REST API</span>
+  </div>
+</header>
+<div class="layout">
+<nav>
+  <button class="active" onclick="showSection('dashboard')">📊 Dashboard</button>
+  <button onclick="showSection('students')">👨‍🎓 Students</button>
+  <button onclick="showSection('companies')">🏢 Companies</button>
+  <button onclick="showSection('placements')">🏆 Placements</button>
+  <button onclick="showSection('applications')">📋 Applications</button>
+  <button onclick="showSection('interviews')">🎤 Interviews</button>
+  <button onclick="showSection('offers')">💼 Offers</button>
+  <button onclick="showSection('trainings')">📚 Trainings</button>
+  <button onclick="showSection('officers')">👔 Officers</button>
+  <button onclick="showSection('departments')">🏛️ Departments</button>
+  <button onclick="showSection('reports')">📈 Reports</button>
+</nav>
+<div class="content">
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="section active">
+  <div class="section-title">📊 Dashboard Overview</div>
+  <div class="stats-grid" id="statsGrid"></div>
+  <div class="card">
+    <h3 style="margin-bottom:12px;color:#1a237e">Branch-wise Placement Statistics</h3>
+    <table id="branchTable"><thead><tr><th>Branch</th><th>Total</th><th>Placed</th><th>Percentage</th></tr></thead><tbody></tbody></table>
+  </div>
+</div>
+
+<!-- STUDENTS -->
+<div id="students" class="section">
+  <div class="section-title">👨‍🎓 Student Management</div>
+  <div class="card">
+    <div class="search-bar">
+      <input id="studentSearch" placeholder="Search by name..." onkeyup="searchStudents()"/>
+      <button class="btn btn-primary" onclick="openModal('addStudentModal')">+ Add Student</button>
+    </div>
+    <div style="overflow-x:auto"><table id="studentsTable"><thead><tr><th>ID</th><th>Name</th><th>Roll No</th><th>Branch</th><th>CGPA</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<!-- COMPANIES -->
+<div id="companies" class="section">
+  <div class="section-title">🏢 Company Management</div>
+  <div class="card">
+    <div class="search-bar">
+      <input id="companySearch" placeholder="Search by name..." onkeyup="searchCompanies()"/>
+      <button class="btn btn-primary" onclick="openModal('addCompanyModal')">+ Add Company</button>
+      <button class="btn btn-info" onclick="openModal('eligibilityModal')">Check Eligibility</button>
+    </div>
+    <div style="overflow-x:auto"><table id="companiesTable"><thead><tr><th>ID</th><th>Company</th><th>Industry</th><th>Type</th><th>Min CGPA</th><th>Contact</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<!-- PLACEMENTS -->
+<div id="placements" class="section">
+  <div class="section-title">🏆 Placement Management</div>
+  <div class="card">
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn btn-primary" onclick="openModal('addPlacementModal')">+ Register Placement</button>
+    </div>
+    <div style="overflow-x:auto"><table id="placementsTable"><thead><tr><th>ID</th><th>Student ID</th><th>Company ID</th><th>Role</th><th>Package (LPA)</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<!-- APPLICATIONS -->
+<div id="applications" class="section">
+  <div class="section-title">📋 Application Management</div>
+  <div class="card">
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn btn-primary" onclick="openModal('addApplicationModal')">+ Submit Application</button>
+    </div>
+    <div style="overflow-x:auto"><table id="applicationsTable"><thead><tr><th>ID</th><th>Student ID</th><th>Company ID</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<!-- INTERVIEWS -->
+<div id="interviews" class="section">
+  <div class="section-title">🎤 Interview Management</div>
+  <div class="card">
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn btn-primary" onclick="openModal('addInterviewModal')">+ Schedule Interview</button>
+    </div>
+    <div style="overflow-x:auto"><table id="interviewsTable"><thead><tr><th>ID</th><th>Student ID</th><th>Company ID</th><th>Date</th><th>Mode</th><th>Result</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<!-- OFFERS -->
+<div id="offers" class="section">
+  <div class="section-title">💼 Offer Management</div>
+  <div class="card">
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn btn-primary" onclick="openModal('addOfferModal')">+ Create Offer</button>
+    </div>
+    <div style="overflow-x:auto"><table id="offersTable"><thead><tr><th>ID</th><th>Student ID</th><th>Company ID</th><th>CTC (LPA)</th><th>Status</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<!-- TRAININGS -->
+<div id="trainings" class="section">
+  <div class="section-title">📚 Training Management</div>
+  <div class="card">
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn btn-primary" onclick="openModal('addTrainingModal')">+ Add Training</button>
+    </div>
+    <div style="overflow-x:auto"><table id="trainingsTable"><thead><tr><th>ID</th><th>Training Name</th><th>Trainer</th><th>Duration</th><th>Enrolled/Max</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<!-- OFFICERS -->
+<div id="officers" class="section">
+  <div class="section-title">👔 Placement Officers</div>
+  <div class="card">
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn btn-primary" onclick="openModal('addOfficerModal')">+ Add Officer</button>
+    </div>
+    <div style="overflow-x:auto"><table id="officersTable"><thead><tr><th>ID</th><th>Name</th><th>Employee ID</th><th>Designation</th><th>Department</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<!-- DEPARTMENTS -->
+<div id="departments" class="section">
+  <div class="section-title">🏛️ Department Management</div>
+  <div class="card">
+    <div class="btn-row" style="margin-bottom:14px">
+      <button class="btn btn-primary" onclick="openModal('addDepartmentModal')">+ Add Department</button>
+    </div>
+    <div style="overflow-x:auto"><table id="departmentsTable"><thead><tr><th>ID</th><th>Department</th><th>HOD Name</th><th>Total Students</th><th>Placement %</th><th>Actions</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<!-- REPORTS -->
+<div id="reports" class="section">
+  <div class="section-title">📈 Reports</div>
+  <div class="btn-row" style="margin-bottom:20px">
+    <button class="btn btn-primary" onclick="loadStatReport()">📊 Placement Stats</button>
+    <button class="btn btn-info" onclick="loadCompanyReport()">🏢 Company-wise Report</button>
+    <button class="btn btn-success" onclick="loadStudentReport()">👨‍🎓 Student Performance</button>
+  </div>
+  <div id="reportContent"></div>
+</div>
+
+</div><!-- content -->
+</div><!-- layout -->
+
+<!-- ===== MODALS ===== -->
+<div id="addStudentModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('addStudentModal')">×</button>
+  <h3>Add New Student</h3>
+  <div class="form-grid">
+    <div class="form-group"><label>First Name*</label><input id="s_firstName" placeholder="First Name"/></div>
+    <div class="form-group"><label>Last Name*</label><input id="s_lastName" placeholder="Last Name"/></div>
+    <div class="form-group"><label>Email*</label><input id="s_email" placeholder="Email"/></div>
+    <div class="form-group"><label>Phone*</label><input id="s_phone" placeholder="Phone"/></div>
+    <div class="form-group"><label>Roll Number*</label><input id="s_rollNo" placeholder="Roll Number"/></div>
+    <div class="form-group"><label>Branch*</label><input id="s_branch" placeholder="e.g. CSE"/></div>
+    <div class="form-group"><label>Semester*</label><input id="s_semester" type="number" placeholder="Semester"/></div>
+    <div class="form-group"><label>CGPA*</label><input id="s_cgpa" type="number" step="0.01" placeholder="CGPA"/></div>
+    <div class="form-group"><label>10th %*</label><input id="s_tenth" type="number" placeholder="10th %"/></div>
+    <div class="form-group"><label>12th %*</label><input id="s_twelfth" type="number" placeholder="12th %"/></div>
+    <div class="form-group"><label>Date of Birth</label><input id="s_dob" placeholder="YYYY-MM-DD"/></div>
+    <div class="form-group"><label>Gender</label><select id="s_gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+    <div class="form-group"><label>Blood Group</label><input id="s_bloodGroup" placeholder="Blood Group"/></div>
+    <div class="form-group"><label>Aadhar No.</label><input id="s_aadhar" placeholder="Aadhar"/></div>
+    <div class="form-group"><label>PAN No.</label><input id="s_pan" placeholder="PAN"/></div>
+    <div class="form-group"><label>College Email</label><input id="s_collegeEmail" placeholder="College Email"/></div>
+    <div class="form-group"><label>Parent Phone</label><input id="s_parentPhone" placeholder="Parent Phone"/></div>
+    <div class="form-group" style="grid-column:1/-1"><label>Address</label><textarea id="s_address" rows="2" placeholder="Address"></textarea></div>
+  </div>
+  <div class="btn-row"><button class="btn btn-success" onclick="addStudent()">Save Student</button><button class="btn btn-danger" onclick="closeModal('addStudentModal')">Cancel</button></div>
+</div></div>
+
+<div id="addCompanyModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('addCompanyModal')">×</button>
+  <h3>Add New Company</h3>
+  <div class="form-grid">
+    <div class="form-group"><label>Company Name*</label><input id="c_name" placeholder="Company Name"/></div>
+    <div class="form-group"><label>Industry*</label><input id="c_industry" placeholder="Industry"/></div>
+    <div class="form-group"><label>Headquarters</label><input id="c_hq" placeholder="Headquarters"/></div>
+    <div class="form-group"><label>Founded Year</label><input id="c_year" type="number" placeholder="Year"/></div>
+    <div class="form-group"><label>Website</label><input id="c_website" placeholder="Website"/></div>
+    <div class="form-group"><label>Contact Person</label><input id="c_contactPerson" placeholder="Contact Person"/></div>
+    <div class="form-group"><label>Contact Email*</label><input id="c_contactEmail" placeholder="Contact Email"/></div>
+    <div class="form-group"><label>Contact Phone</label><input id="c_contactPhone" placeholder="Contact Phone"/></div>
+    <div class="form-group"><label>Min CGPA*</label><input id="c_minCgpa" type="number" step="0.01" placeholder="Min CGPA"/></div>
+    <div class="form-group"><label>Min 10th %</label><input id="c_minTenth" type="number" placeholder="Min 10th %"/></div>
+    <div class="form-group"><label>Min 12th %</label><input id="c_minTwelfth" type="number" placeholder="Min 12th %"/></div>
+    <div class="form-group"><label>Company Type</label><select id="c_type"><option>MNC</option><option>Startup</option><option>PSU</option><option>Product</option><option>Service</option></select></div>
+    <div class="form-group" style="grid-column:1/-1"><label>Required Skills (comma-separated)</label><input id="c_skills" placeholder="Java, Python, SQL"/></div>
+    <div class="form-group" style="grid-column:1/-1"><label>Offered Roles (comma-separated)</label><input id="c_roles" placeholder="SDE, Analyst"/></div>
+  </div>
+  <div class="btn-row"><button class="btn btn-success" onclick="addCompany()">Save Company</button><button class="btn btn-danger" onclick="closeModal('addCompanyModal')">Cancel</button></div>
+</div></div>
+
+<div id="eligibilityModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('eligibilityModal')">×</button>
+  <h3>Check Student Eligibility</h3>
+  <div class="form-grid">
+    <div class="form-group"><label>Student ID</label><input id="elig_studentId" placeholder="Student ID"/></div>
+    <div class="form-group"><label>Company ID</label><input id="elig_companyId" placeholder="Company ID"/></div>
+  </div>
+  <div class="btn-row"><button class="btn btn-primary" onclick="checkEligibility()">Check</button></div>
+  <div id="eligibilityResult"></div>
+</div></div>
+
+<div id="addPlacementModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('addPlacementModal')">×</button>
+  <h3>Register New Placement</h3>
+  <div class="form-grid">
+    <div class="form-group"><label>Student ID*</label><input id="pl_studentId" placeholder="Student ID"/></div>
+    <div class="form-group"><label>Company ID*</label><input id="pl_companyId" placeholder="Company ID"/></div>
+    <div class="form-group"><label>Role Offered*</label><input id="pl_role" placeholder="Role"/></div>
+    <div class="form-group"><label>Package (LPA)*</label><input id="pl_package" type="number" step="0.01" placeholder="Package"/></div>
+    <div class="form-group"><label>Joining Date</label><input id="pl_joiningDate" placeholder="YYYY-MM-DD"/></div>
+    <div class="form-group"><label>Location</label><input id="pl_location" placeholder="Location"/></div>
+    <div class="form-group"><label>Placement Date</label><input id="pl_date" placeholder="YYYY-MM-DD"/></div>
+    <div class="form-group"><label>Bond Years</label><input id="pl_bond" type="number" placeholder="Bond Years"/></div>
+    <div class="form-group"><label>Placement Type</label><select id="pl_type"><option>Campus</option><option>Off-Campus</option><option>Pool</option></select></div>
+  </div>
+  <div class="btn-row"><button class="btn btn-success" onclick="registerPlacement()">Register</button><button class="btn btn-danger" onclick="closeModal('addPlacementModal')">Cancel</button></div>
+</div></div>
+
+<div id="addApplicationModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('addApplicationModal')">×</button>
+  <h3>Submit New Application</h3>
+  <div class="form-grid">
+    <div class="form-group"><label>Student ID*</label><input id="ap_studentId" placeholder="Student ID"/></div>
+    <div class="form-group"><label>Company ID*</label><input id="ap_companyId" placeholder="Company ID"/></div>
+    <div class="form-group"><label>Drive ID</label><input id="ap_driveId" placeholder="Drive ID"/></div>
+    <div class="form-group"><label>Resume Path</label><input id="ap_resumePath" placeholder="Resume Path"/></div>
+    <div class="form-group" style="grid-column:1/-1"><label>Cover Letter</label><textarea id="ap_coverLetter" rows="3" placeholder="Cover Letter"></textarea></div>
+  </div>
+  <div class="btn-row"><button class="btn btn-success" onclick="submitApplication()">Submit</button><button class="btn btn-danger" onclick="closeModal('addApplicationModal')">Cancel</button></div>
+</div></div>
+
+<div id="addInterviewModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('addInterviewModal')">×</button>
+  <h3>Schedule Interview</h3>
+  <div class="form-grid">
+    <div class="form-group"><label>Application ID</label><input id="int_appId" placeholder="Application ID"/></div>
+    <div class="form-group"><label>Student ID*</label><input id="int_studentId" placeholder="Student ID"/></div>
+    <div class="form-group"><label>Company ID*</label><input id="int_companyId" placeholder="Company ID"/></div>
+    <div class="form-group"><label>Interview Date*</label><input id="int_date" placeholder="YYYY-MM-DD"/></div>
+    <div class="form-group"><label>Interview Time</label><input id="int_time" placeholder="HH:MM"/></div>
+    <div class="form-group"><label>Mode</label><select id="int_mode"><option>Online</option><option>Offline</option><option>Hybrid</option></select></div>
+    <div class="form-group"><label>Panel</label><input id="int_panel" placeholder="Interview Panel"/></div>
+    <div class="form-group"><label>Venue / Link</label><input id="int_venue" placeholder="Venue or Link"/></div>
+  </div>
+  <div class="btn-row"><button class="btn btn-success" onclick="scheduleInterview()">Schedule</button><button class="btn btn-danger" onclick="closeModal('addInterviewModal')">Cancel</button></div>
+</div></div>
+
+<div id="addOfferModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('addOfferModal')">×</button>
+  <h3>Create Offer</h3>
+  <div class="form-grid">
+    <div class="form-group"><label>Student ID*</label><input id="of_studentId" placeholder="Student ID"/></div>
+    <div class="form-group"><label>Company ID*</label><input id="of_companyId" placeholder="Company ID"/></div>
+    <div class="form-group"><label>Interview ID</label><input id="of_interviewId" placeholder="Interview ID"/></div>
+    <div class="form-group"><label>CTC (LPA)*</label><input id="of_ctc" type="number" step="0.01" placeholder="CTC"/></div>
+    <div class="form-group"><label>Base Salary</label><input id="of_base" type="number" step="0.01" placeholder="Base Salary"/></div>
+    <div class="form-group"><label>Bonus</label><input id="of_bonus" type="number" step="0.01" placeholder="Bonus"/></div>
+    <div class="form-group"><label>Joining Date</label><input id="of_joiningDate" placeholder="YYYY-MM-DD"/></div>
+    <div class="form-group"><label>Valid Until</label><input id="of_validUntil" placeholder="YYYY-MM-DD"/></div>
+  </div>
+  <div class="btn-row"><button class="btn btn-success" onclick="createOffer()">Create</button><button class="btn btn-danger" onclick="closeModal('addOfferModal')">Cancel</button></div>
+</div></div>
+
+<div id="addTrainingModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('addTrainingModal')">×</button>
+  <h3>Add Training Program</h3>
+  <div class="form-grid">
+    <div class="form-group"><label>Training Name*</label><input id="tr_name" placeholder="Training Name"/></div>
+    <div class="form-group"><label>Trainer Name*</label><input id="tr_trainer" placeholder="Trainer"/></div>
+    <div class="form-group"><label>Start Date</label><input id="tr_start" placeholder="YYYY-MM-DD"/></div>
+    <div class="form-group"><label>End Date</label><input id="tr_end" placeholder="YYYY-MM-DD"/></div>
+    <div class="form-group"><label>Duration (days)</label><input id="tr_duration" type="number" placeholder="Days"/></div>
+    <div class="form-group"><label>Venue</label><input id="tr_venue" placeholder="Venue"/></div>
+    <div class="form-group"><label>Max Participants</label><input id="tr_maxP" type="number" placeholder="Max"/></div>
+    <div class="form-group"><label>Type</label><select id="tr_type"><option>Technical</option><option>Soft Skills</option><option>Aptitude</option><option>Domain</option></select></div>
+    <div class="form-group"><label>Fee</label><input id="tr_fee" type="number" step="0.01" placeholder="Fee"/></div>
+    <div class="form-group"><label>Certification</label><select id="tr_cert"><option>Yes</option><option>No</option></select></div>
+    <div class="form-group" style="grid-column:1/-1"><label>Topics (comma-separated)</label><input id="tr_topics" placeholder="Topics"/></div>
+  </div>
+  <div class="btn-row"><button class="btn btn-success" onclick="addTraining()">Add</button><button class="btn btn-danger" onclick="closeModal('addTrainingModal')">Cancel</button></div>
+</div></div>
+
+<div id="enrollTrainingModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('enrollTrainingModal')">×</button>
+  <h3>Enroll Student in Training</h3>
+  <div class="form-grid">
+    <div class="form-group"><label>Training ID</label><input id="enroll_trainingId" placeholder="Training ID" readonly/></div>
+    <div class="form-group"><label>Student ID</label><input id="enroll_studentId" placeholder="Student ID"/></div>
+  </div>
+  <div class="btn-row"><button class="btn btn-success" onclick="enrollStudent()">Enroll</button><button class="btn btn-danger" onclick="closeModal('enrollTrainingModal')">Cancel</button></div>
+</div></div>
+
+<div id="addOfficerModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('addOfficerModal')">×</button>
+  <h3>Add Placement Officer</h3>
+  <div class="form-grid">
+    <div class="form-group"><label>First Name*</label><input id="o_firstName" placeholder="First Name"/></div>
+    <div class="form-group"><label>Last Name*</label><input id="o_lastName" placeholder="Last Name"/></div>
+    <div class="form-group"><label>Email*</label><input id="o_email" placeholder="Email"/></div>
+    <div class="form-group"><label>Phone</label><input id="o_phone" placeholder="Phone"/></div>
+    <div class="form-group"><label>Employee ID*</label><input id="o_empId" placeholder="Employee ID"/></div>
+    <div class="form-group"><label>Designation*</label><input id="o_designation" placeholder="Designation"/></div>
+    <div class="form-group"><label>Department</label><input id="o_dept" placeholder="Department"/></div>
+    <div class="form-group"><label>Joining Date</label><input id="o_joiningDate" placeholder="YYYY-MM-DD"/></div>
+    <div class="form-group"><label>Salary</label><input id="o_salary" type="number" step="0.01" placeholder="Salary"/></div>
+    <div class="form-group"><label>Qualification</label><input id="o_qualification" placeholder="Qualification"/></div>
+    <div class="form-group"><label>Experience (yrs)</label><input id="o_experience" type="number" placeholder="Years"/></div>
+    <div class="form-group"><label>Specialization</label><input id="o_specialization" placeholder="Specialization"/></div>
+    <div class="form-group"><label>Office Phone</label><input id="o_officePhone" placeholder="Office Phone"/></div>
+    <div class="form-group"><label>Office Email</label><input id="o_officeEmail" placeholder="Office Email"/></div>
+    <div class="form-group"><label>Gender</label><select id="o_gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+    <div class="form-group"><label>DOB</label><input id="o_dob" placeholder="YYYY-MM-DD"/></div>
+    <div class="form-group"><label>Aadhar</label><input id="o_aadhar" placeholder="Aadhar"/></div>
+    <div class="form-group"><label>PAN</label><input id="o_pan" placeholder="PAN"/></div>
+  </div>
+  <div class="btn-row"><button class="btn btn-success" onclick="addOfficer()">Save</button><button class="btn btn-danger" onclick="closeModal('addOfficerModal')">Cancel</button></div>
+</div></div>
+
+<div id="addDepartmentModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('addDepartmentModal')">×</button>
+  <h3>Add Department</h3>
+  <div class="form-grid">
+    <div class="form-group"><label>Department Name*</label><input id="d_name" placeholder="Name"/></div>
+    <div class="form-group"><label>HOD Name*</label><input id="d_hodName" placeholder="HOD Name"/></div>
+    <div class="form-group"><label>HOD Email</label><input id="d_hodEmail" placeholder="HOD Email"/></div>
+    <div class="form-group"><label>HOD Phone</label><input id="d_hodPhone" placeholder="HOD Phone"/></div>
+    <div class="form-group"><label>Established Year</label><input id="d_year" type="number" placeholder="Year"/></div>
+    <div class="form-group"><label>Total Students</label><input id="d_students" type="number" placeholder="Students"/></div>
+    <div class="form-group"><label>Total Faculty</label><input id="d_faculty" type="number" placeholder="Faculty"/></div>
+    <div class="form-group"><label>Building</label><input id="d_building" placeholder="Building"/></div>
+    <div class="form-group"><label>Classrooms</label><input id="d_classrooms" type="number" placeholder="Classrooms"/></div>
+    <div class="form-group"><label>Accreditation</label><input id="d_accreditation" placeholder="Accreditation"/></div>
+    <div class="form-group"><label>Avg Placement %</label><input id="d_placement" type="number" step="0.01" placeholder="%"/></div>
+    <div class="form-group" style="grid-column:1/-1"><label>Courses (comma-separated)</label><input id="d_courses" placeholder="Courses"/></div>
+  </div>
+  <div class="btn-row"><button class="btn btn-success" onclick="addDepartment()">Save</button><button class="btn btn-danger" onclick="closeModal('addDepartmentModal')">Cancel</button></div>
+</div></div>
+
+<div id="skillModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('skillModal')">×</button>
+  <h3>Add Skill to Student</h3>
+  <div class="form-group"><label>Student ID</label><input id="skill_studentId" readonly/></div>
+  <div class="form-group" style="margin-top:10px"><label>Skill</label><input id="skill_value" placeholder="Enter skill"/></div>
+  <div class="btn-row"><button class="btn btn-success" onclick="addSkill()">Add Skill</button></div>
+</div></div>
+
+<div id="feedbackModal" class="modal-bg">
+<div class="modal">
+  <button class="close-btn" onclick="closeModal('feedbackModal')">×</button>
+  <h3>Add Interview Feedback</h3>
+  <div class="form-group"><label>Interview ID</label><input id="fb_interviewId" readonly/></div>
+  <div class="form-group" style="margin-top:10px"><label>Feedback</label><textarea id="fb_feedback" rows="3" placeholder="Feedback"></textarea></div>
+  <div class="form-group" style="margin-top:10px"><label>Rating (1-10)</label><input id="fb_rating" type="number" min="1" max="10" placeholder="1-10"/></div>
+  <div class="btn-row"><button class="btn btn-success" onclick="submitFeedback()">Submit</button></div>
+</div></div>
+
+<script>
+const API = '/api';
+
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'dashboard') loadDashboard();
+  else if (name === 'students') loadStudents();
+  else if (name === 'companies') loadCompanies();
+  else if (name === 'placements') loadPlacements();
+  else if (name === 'applications') loadApplications();
+  else if (name === 'interviews') loadInterviews();
+  else if (name === 'offers') loadOffers();
+  else if (name === 'trainings') loadTrainings();
+  else if (name === 'officers') loadOfficers();
+  else if (name === 'departments') loadDepartments();
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function showToast(msg, type='success') {
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+async function api(method, url, data) {
+  const opts = { method, headers: {'Content-Type':'application/json'} };
+  if (data) opts.body = JSON.stringify(data);
+  const res = await fetch(API + url, opts);
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || 'Error');
+  return json;
+}
+
+function badgeStatus(val) {
+  if (!val) return '';
+  const map = { Placed:'placed', 'Not Placed':'notplaced', Pending:'pending',
+    Accepted:'accepted', Rejected:'rejected', Selected:'selected',
+    Scheduled:'scheduled', Submitted:'pending', Confirmed:'accepted' };
+  const cls = map[val] || 'pending';
+  return `<span class="badge badge-${cls}">${val}</span>`;
+}
+
+// === DASHBOARD ===
+async function loadDashboard() {
+  try {
+    const s = await api('GET', '/placements/statistics');
+    const grid = document.getElementById('statsGrid');
+    grid.innerHTML = `
+      <div class="stat-card"><div class="val">${s.totalStudents||0}</div><div class="lbl">Total Students</div></div>
+      <div class="stat-card"><div class="val">${s.placedStudents||0}</div><div class="lbl">Placed</div></div>
+      <div class="stat-card"><div class="val">${s.unplacedStudents||0}</div><div class="lbl">Unplaced</div></div>
+      <div class="stat-card"><div class="val">${s.placementPercentage||0}%</div><div class="lbl">Placement %</div></div>
+      <div class="stat-card"><div class="val">${s.totalCompanies||0}</div><div class="lbl">Companies</div></div>
+      <div class="stat-card"><div class="val">${s.totalPlacements||0}</div><div class="lbl">Placements</div></div>
+      ${s.averagePackage ? `<div class="stat-card"><div class="val">${s.averagePackage}</div><div class="lbl">Avg Package (LPA)</div></div>` : ''}
+      ${s.highestPackage ? `<div class="stat-card"><div class="val">${s.highestPackage}</div><div class="lbl">Highest Package</div></div>` : ''}
+    `;
+    const tbody = document.querySelector('#branchTable tbody');
+    tbody.innerHTML = '';
+    if (s.branchWise) Object.entries(s.branchWise).forEach(([br, data]) => {
+      tbody.innerHTML += `<tr><td><strong>${br}</strong></td><td>${data.total}</td><td>${data.placed}</td><td>${data.percentage}%</td></tr>`;
+    });
+  } catch(e) { showToast(e.message, 'error'); }
+}
+
+// === STUDENTS ===
+async function loadStudents() {
+  try {
+    const data = await api('GET', '/students');
+    const tbody = document.querySelector('#studentsTable tbody');
+    tbody.innerHTML = data.map(s => `
+      <tr>
+        <td>${s.personId}</td><td>${s.firstName} ${s.lastName}</td><td>${s.rollNumber||''}</td>
+        <td>${s.branch||''}</td><td>${s.cgpa}</td>
+        <td>${badgeStatus(s.placementStatus)}</td>
+        <td>
+          <button class="btn btn-info btn-sm" onclick="openSkillModal('${s.personId}')">Skills</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.personId}')">Delete</button>
+        </td>
+      </tr>`).join('');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function addStudent() {
+  try {
+    const student = {
+      firstName: document.getElementById('s_firstName').value,
+      lastName: document.getElementById('s_lastName').value,
+      email: document.getElementById('s_email').value,
+      phoneNumber: document.getElementById('s_phone').value,
+      rollNumber: document.getElementById('s_rollNo').value,
+      branch: document.getElementById('s_branch').value,
+      semester: parseInt(document.getElementById('s_semester').value)||0,
+      cgpa: parseFloat(document.getElementById('s_cgpa').value)||0,
+      tenthPercentage: parseInt(document.getElementById('s_tenth').value)||0,
+      twelfthPercentage: parseInt(document.getElementById('s_twelfth').value)||0,
+      dateOfBirth: document.getElementById('s_dob').value,
+      gender: document.getElementById('s_gender').value,
+      bloodGroup: document.getElementById('s_bloodGroup').value,
+      aadharNumber: document.getElementById('s_aadhar').value,
+      panNumber: document.getElementById('s_pan').value,
+      collegeEmail: document.getElementById('s_collegeEmail').value,
+      parentPhoneNumber: document.getElementById('s_parentPhone').value,
+      address: document.getElementById('s_address').value
+    };
+    await api('POST', '/students', student);
+    closeModal('addStudentModal');
+    loadStudents();
+    showToast('Student added successfully!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function deleteStudent(id) {
+  if (!confirm('Delete this student?')) return;
+  try { await api('DELETE', '/students/' + id); loadStudents(); showToast('Student deleted'); }
+  catch(e) { showToast(e.message,'error'); }
+}
+
+function openSkillModal(id) {
+  document.getElementById('skill_studentId').value = id;
+  document.getElementById('skill_value').value = '';
+  openModal('skillModal');
+}
+
+async function addSkill() {
+  const id = document.getElementById('skill_studentId').value;
+  const skill = document.getElementById('skill_value').value;
+  try {
+    await api('POST', '/students/' + id + '/skills', {skill});
+    closeModal('skillModal'); loadStudents(); showToast('Skill added!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function searchStudents() {
+  const term = document.getElementById('studentSearch').value;
+  if (!term) { loadStudents(); return; }
+  try {
+    const data = await api('GET', '/students/search?term=' + encodeURIComponent(term));
+    const tbody = document.querySelector('#studentsTable tbody');
+    tbody.innerHTML = data.map(s => `<tr><td>${s.personId}</td><td>${s.firstName} ${s.lastName}</td><td>${s.rollNumber||''}</td><td>${s.branch||''}</td><td>${s.cgpa}</td><td>${badgeStatus(s.placementStatus)}</td><td></td></tr>`).join('');
+  } catch(e) {}
+}
+
+// === COMPANIES ===
+async function loadCompanies() {
+  try {
+    const data = await api('GET', '/companies');
+    const tbody = document.querySelector('#companiesTable tbody');
+    tbody.innerHTML = data.map(c => `
+      <tr><td>${c.companyId}</td><td>${c.companyName}</td><td>${c.industry||''}</td>
+      <td>${c.companyType||''}</td><td>${c.minCgpaRequirement}</td><td>${c.contactEmail||''}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteCompany('${c.companyId}')">Delete</button></td>
+      </tr>`).join('');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function addCompany() {
+  try {
+    const skills = document.getElementById('c_skills').value;
+    const roles = document.getElementById('c_roles').value;
+    const company = {
+      companyName: document.getElementById('c_name').value,
+      industry: document.getElementById('c_industry').value,
+      headquarters: document.getElementById('c_hq').value,
+      foundedYear: parseInt(document.getElementById('c_year').value)||0,
+      website: document.getElementById('c_website').value,
+      contactPerson: document.getElementById('c_contactPerson').value,
+      contactEmail: document.getElementById('c_contactEmail').value,
+      contactPhone: document.getElementById('c_contactPhone').value,
+      minCgpaRequirement: parseFloat(document.getElementById('c_minCgpa').value)||0,
+      minTenthPercentage: parseInt(document.getElementById('c_minTenth').value)||0,
+      minTwelfthPercentage: parseInt(document.getElementById('c_minTwelfth').value)||0,
+      companyType: document.getElementById('c_type').value,
+      requiredSkills: skills,
+      offeredRoles: roles
+    };
+    await api('POST', '/companies', company);
+    closeModal('addCompanyModal'); loadCompanies(); showToast('Company added!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function deleteCompany(id) {
+  if (!confirm('Delete this company?')) return;
+  try { await api('DELETE', '/companies/' + id); loadCompanies(); showToast('Company deleted'); }
+  catch(e) { showToast(e.message,'error'); }
+}
+
+async function searchCompanies() {
+  const term = document.getElementById('companySearch').value;
+  if (!term) { loadCompanies(); return; }
+  try {
+    const data = await api('GET', '/companies/search?term=' + encodeURIComponent(term));
+    const tbody = document.querySelector('#companiesTable tbody');
+    tbody.innerHTML = data.map(c => `<tr><td>${c.companyId}</td><td>${c.companyName}</td><td>${c.industry||''}</td><td>${c.companyType||''}</td><td>${c.minCgpaRequirement}</td><td>${c.contactEmail||''}</td><td></td></tr>`).join('');
+  } catch(e) {}
+}
+
+async function checkEligibility() {
+  const studentId = document.getElementById('elig_studentId').value;
+  const companyId = document.getElementById('elig_companyId').value;
+  try {
+    const r = await api('GET', `/companies/eligibility?studentId=${studentId}&companyId=${companyId}`);
+    const div = document.getElementById('eligibilityResult');
+    if (r.eligible) {
+      div.innerHTML = `<div class="eligibility-result eligible"><h3 style="color:#2e7d32">✅ ELIGIBLE</h3>
+        <p><strong>${r.student}</strong> is eligible for <strong>${r.company}</strong></p>
+        <p>CGPA: ${r.studentCgpa} ≥ ${r.requiredCgpa} required</p></div>`;
+    } else {
+      div.innerHTML = `<div class="eligibility-result not-eligible"><h3 style="color:#c62828">❌ NOT ELIGIBLE</h3>
+        <p>Reasons: ${(r.reasons||[]).join(', ')}</p></div>`;
+    }
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+// === PLACEMENTS ===
+async function loadPlacements() {
+  try {
+    const data = await api('GET', '/placements');
+    const tbody = document.querySelector('#placementsTable tbody');
+    tbody.innerHTML = data.map(p => `
+      <tr><td>${p.placementId}</td><td>${p.studentId}</td><td>${p.companyId}</td>
+      <td>${p.role||''}</td><td>${p.packageAmount}</td><td>${badgeStatus(p.status)}</td>
+      <td><button class="btn btn-warning btn-sm" onclick="updatePlacementStatus('${p.placementId}')">Update</button></td></tr>`).join('');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function registerPlacement() {
+  try {
+    const pl = {
+      studentId: document.getElementById('pl_studentId').value,
+      companyId: document.getElementById('pl_companyId').value,
+      role: document.getElementById('pl_role').value,
+      packageAmount: parseFloat(document.getElementById('pl_package').value)||0,
+      joiningDate: document.getElementById('pl_joiningDate').value,
+      location: document.getElementById('pl_location').value,
+      placementDate: document.getElementById('pl_date').value,
+      bondYears: parseInt(document.getElementById('pl_bond').value)||0,
+      placementType: document.getElementById('pl_type').value
+    };
+    await api('POST', '/placements', pl);
+    closeModal('addPlacementModal'); loadPlacements(); showToast('Placement registered!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function updatePlacementStatus(id) {
+  const status = prompt('New status (Confirmed/Pending/Cancelled):');
+  if (!status) return;
+  try { await api('PATCH', '/placements/'+id+'/status', {status}); loadPlacements(); showToast('Status updated!'); }
+  catch(e) { showToast(e.message,'error'); }
+}
+
+// === APPLICATIONS ===
+async function loadApplications() {
+  try {
+    const data = await api('GET', '/applications');
+    const tbody = document.querySelector('#applicationsTable tbody');
+    tbody.innerHTML = data.map(a => `
+      <tr><td>${a.applicationId}</td><td>${a.studentId}</td><td>${a.companyId}</td>
+      <td>${(a.applicationDate||'').substring(0,10)}</td><td>${badgeStatus(a.status)}</td>
+      <td><button class="btn btn-warning btn-sm" onclick="updateAppStatus('${a.applicationId}')">Update</button></td></tr>`).join('');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function submitApplication() {
+  try {
+    const ap = {
+      studentId: document.getElementById('ap_studentId').value,
+      companyId: document.getElementById('ap_companyId').value,
+      placementDriveId: document.getElementById('ap_driveId').value,
+      resumePath: document.getElementById('ap_resumePath').value,
+      coverLetter: document.getElementById('ap_coverLetter').value
+    };
+    await api('POST', '/applications', ap);
+    closeModal('addApplicationModal'); loadApplications(); showToast('Application submitted!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function updateAppStatus(id) {
+  const status = prompt('New status (Submitted/Reviewed/Shortlisted/Rejected):');
+  if (!status) return;
+  let rejectionReason = '';
+  if (status === 'Rejected') rejectionReason = prompt('Rejection reason:') || '';
+  try { await api('PATCH', '/applications/'+id+'/status', {status, rejectionReason}); loadApplications(); showToast('Status updated!'); }
+  catch(e) { showToast(e.message,'error'); }
+}
+
+// === INTERVIEWS ===
+async function loadInterviews() {
+  try {
+    const data = await api('GET', '/interviews');
+    const tbody = document.querySelector('#interviewsTable tbody');
+    tbody.innerHTML = data.map(i => `
+      <tr><td>${i.interviewId}</td><td>${i.studentId}</td><td>${i.companyId}</td>
+      <td>${i.interviewDate||''}</td><td>${i.interviewMode||''}</td><td>${badgeStatus(i.result)}</td>
+      <td>
+        <button class="btn btn-warning btn-sm" onclick="updateInterviewResult('${i.interviewId}')">Result</button>
+        <button class="btn btn-info btn-sm" onclick="openFeedbackModal('${i.interviewId}')">Feedback</button>
+      </td></tr>`).join('');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function scheduleInterview() {
+  try {
+    const iv = {
+      applicationId: document.getElementById('int_appId').value,
+      studentId: document.getElementById('int_studentId').value,
+      companyId: document.getElementById('int_companyId').value,
+      interviewDate: document.getElementById('int_date').value,
+      interviewTime: document.getElementById('int_time').value,
+      interviewMode: document.getElementById('int_mode').value,
+      interviewPanel: document.getElementById('int_panel').value,
+      interviewVenue: document.getElementById('int_venue').value,
+      interviewLink: document.getElementById('int_venue').value
+    };
+    await api('POST', '/interviews', iv);
+    closeModal('addInterviewModal'); loadInterviews(); showToast('Interview scheduled!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function updateInterviewResult(id) {
+  const result = prompt('Result (Selected/Rejected/Pending):');
+  if (!result) return;
+  try { await api('PATCH', '/interviews/'+id+'/result', {result}); loadInterviews(); showToast('Result updated!'); }
+  catch(e) { showToast(e.message,'error'); }
+}
+
+function openFeedbackModal(id) {
+  document.getElementById('fb_interviewId').value = id;
+  document.getElementById('fb_feedback').value = '';
+  document.getElementById('fb_rating').value = '';
+  openModal('feedbackModal');
+}
+
+async function submitFeedback() {
+  const id = document.getElementById('fb_interviewId').value;
+  const feedback = document.getElementById('fb_feedback').value;
+  const rating = document.getElementById('fb_rating').value;
+  try {
+    await api('PATCH', '/interviews/'+id+'/feedback', {feedback, rating});
+    closeModal('feedbackModal'); loadInterviews(); showToast('Feedback added!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+// === OFFERS ===
+async function loadOffers() {
+  try {
+    const data = await api('GET', '/offers');
+    const tbody = document.querySelector('#offersTable tbody');
+    tbody.innerHTML = data.map(o => `
+      <tr><td>${o.offerId}</td><td>${o.studentId}</td><td>${o.companyId}</td>
+      <td>${o.ctc}</td><td>${badgeStatus(o.offerStatus)}</td>
+      <td>
+        <button class="btn btn-success btn-sm" onclick="decideOffer('${o.offerId}',true)">Accept</button>
+        <button class="btn btn-danger btn-sm" onclick="decideOffer('${o.offerId}',false)">Reject</button>
+      </td></tr>`).join('');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function createOffer() {
+  try {
+    const of = {
+      studentId: document.getElementById('of_studentId').value,
+      companyId: document.getElementById('of_companyId').value,
+      interviewId: document.getElementById('of_interviewId').value,
+      ctc: parseFloat(document.getElementById('of_ctc').value)||0,
+      baseSalary: parseFloat(document.getElementById('of_base').value)||0,
+      bonus: parseFloat(document.getElementById('of_bonus').value)||0,
+      joiningDate: document.getElementById('of_joiningDate').value,
+      offerValidUntil: document.getElementById('of_validUntil').value
+    };
+    await api('POST', '/offers', of);
+    closeModal('addOfferModal'); loadOffers(); showToast('Offer created!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function decideOffer(id, accept) {
+  const msg = accept ? 'Accept this offer? This will register the placement.' : 'Reject this offer?';
+  if (!confirm(msg)) return;
+  try {
+    const r = await api('POST', '/offers/'+id+'/decision', {accept});
+    loadOffers(); showToast(r.message || 'Done!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+// === TRAININGS ===
+async function loadTrainings() {
+  try {
+    const data = await api('GET', '/trainings');
+    const tbody = document.querySelector('#trainingsTable tbody');
+    tbody.innerHTML = data.map(t => `
+      <tr><td>${t.trainingId}</td><td>${t.trainingName}</td><td>${t.trainerName||''}</td>
+      <td>${t.durationDays} days</td>
+      <td>${t.registeredParticipants||0}/${t.maxParticipants}</td>
+      <td><button class="btn btn-info btn-sm" onclick="openEnrollModal('${t.trainingId}')">Enroll</button></td></tr>`).join('');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function addTraining() {
+  try {
+    const tr = {
+      trainingName: document.getElementById('tr_name').value,
+      trainerName: document.getElementById('tr_trainer').value,
+      startDate: document.getElementById('tr_start').value,
+      endDate: document.getElementById('tr_end').value,
+      durationDays: parseInt(document.getElementById('tr_duration').value)||0,
+      venue: document.getElementById('tr_venue').value,
+      maxParticipants: parseInt(document.getElementById('tr_maxP').value)||0,
+      trainingType: document.getElementById('tr_type').value,
+      fee: parseFloat(document.getElementById('tr_fee').value)||0,
+      certificationProvided: document.getElementById('tr_cert').value,
+      topicsCovered: document.getElementById('tr_topics').value
+    };
+    await api('POST', '/trainings', tr);
+    closeModal('addTrainingModal'); loadTrainings(); showToast('Training added!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+function openEnrollModal(id) {
+  document.getElementById('enroll_trainingId').value = id;
+  document.getElementById('enroll_studentId').value = '';
+  openModal('enrollTrainingModal');
+}
+
+async function enrollStudent() {
+  const tid = document.getElementById('enroll_trainingId').value;
+  const sid = document.getElementById('enroll_studentId').value;
+  try {
+    await api('POST', '/trainings/'+tid+'/enroll/'+sid);
+    closeModal('enrollTrainingModal'); loadTrainings(); showToast('Student enrolled!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+// === OFFICERS ===
+async function loadOfficers() {
+  try {
+    const data = await api('GET', '/officers');
+    const tbody = document.querySelector('#officersTable tbody');
+    tbody.innerHTML = data.map(o => `
+      <tr><td>${o.personId}</td><td>${o.firstName} ${o.lastName}</td><td>${o.employeeId||''}</td>
+      <td>${o.designation||''}</td><td>${o.department||''}</td></tr>`).join('');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function addOfficer() {
+  try {
+    const o = {
+      firstName: document.getElementById('o_firstName').value,
+      lastName: document.getElementById('o_lastName').value,
+      email: document.getElementById('o_email').value,
+      phoneNumber: document.getElementById('o_phone').value,
+      employeeId: document.getElementById('o_empId').value,
+      designation: document.getElementById('o_designation').value,
+      department: document.getElementById('o_dept').value,
+      joiningDate: document.getElementById('o_joiningDate').value,
+      salary: parseFloat(document.getElementById('o_salary').value)||0,
+      qualification: document.getElementById('o_qualification').value,
+      experienceYears: parseInt(document.getElementById('o_experience').value)||0,
+      specialization: document.getElementById('o_specialization').value,
+      officePhone: document.getElementById('o_officePhone').value,
+      officeEmail: document.getElementById('o_officeEmail').value,
+      gender: document.getElementById('o_gender').value,
+      dateOfBirth: document.getElementById('o_dob').value,
+      aadharNumber: document.getElementById('o_aadhar').value,
+      panNumber: document.getElementById('o_pan').value
+    };
+    await api('POST', '/officers', o);
+    closeModal('addOfficerModal'); loadOfficers(); showToast('Officer added!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+// === DEPARTMENTS ===
+async function loadDepartments() {
+  try {
+    const data = await api('GET', '/departments');
+    const tbody = document.querySelector('#departmentsTable tbody');
+    tbody.innerHTML = data.map(d => `
+      <tr><td>${d.departmentId}</td><td>${d.departmentName}</td><td>${d.hodName||''}</td>
+      <td>${d.totalStudents}</td><td>${d.averagePlacementPercentage}%</td>
+      <td><button class="btn btn-warning btn-sm" onclick="updateDept('${d.departmentId}')">Update</button></td></tr>`).join('');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function addDepartment() {
+  try {
+    const d = {
+      departmentName: document.getElementById('d_name').value,
+      hodName: document.getElementById('d_hodName').value,
+      hodEmail: document.getElementById('d_hodEmail').value,
+      hodPhone: document.getElementById('d_hodPhone').value,
+      establishedYear: parseInt(document.getElementById('d_year').value)||0,
+      totalStudents: parseInt(document.getElementById('d_students').value)||0,
+      totalFaculty: parseInt(document.getElementById('d_faculty').value)||0,
+      buildingLocation: document.getElementById('d_building').value,
+      totalClassrooms: parseInt(document.getElementById('d_classrooms').value)||0,
+      accreditationStatus: document.getElementById('d_accreditation').value,
+      averagePlacementPercentage: parseFloat(document.getElementById('d_placement').value)||0,
+      coursesOffered: document.getElementById('d_courses').value
+    };
+    await api('POST', '/departments', d);
+    closeModal('addDepartmentModal'); loadDepartments(); showToast('Department added!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function updateDept(id) {
+  const hodName = prompt('New HOD Name:');
+  const pct = prompt('New Placement Percentage:');
+  if (!hodName && !pct) return;
+  try {
+    await api('PUT', '/departments/'+id, {hodName: hodName||'', averagePlacementPercentage: parseFloat(pct)||0});
+    loadDepartments(); showToast('Department updated!');
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+// === REPORTS ===
+async function loadStatReport() {
+  try {
+    const s = await api('GET', '/placements/statistics');
+    document.getElementById('reportContent').innerHTML = `
+      <div class="card report-section">
+        <h3>📊 Placement Statistics Report</h3>
+        <table><tbody>
+          <tr><td><strong>Total Students</strong></td><td>${s.totalStudents}</td></tr>
+          <tr><td><strong>Placed Students</strong></td><td>${s.placedStudents}</td></tr>
+          <tr><td><strong>Unplaced Students</strong></td><td>${s.unplacedStudents}</td></tr>
+          <tr><td><strong>Placement Percentage</strong></td><td>${s.placementPercentage}%</td></tr>
+          <tr><td><strong>Total Companies</strong></td><td>${s.totalCompanies}</td></tr>
+          <tr><td><strong>Total Placements</strong></td><td>${s.totalPlacements}</td></tr>
+          ${s.averagePackage ? `<tr><td><strong>Average Package (LPA)</strong></td><td>${s.averagePackage}</td></tr>` : ''}
+          ${s.highestPackage ? `<tr><td><strong>Highest Package (LPA)</strong></td><td>${s.highestPackage}</td></tr>` : ''}
+          ${s.lowestPackage ? `<tr><td><strong>Lowest Package (LPA)</strong></td><td>${s.lowestPackage}</td></tr>` : ''}
+        </tbody></table>
+      </div>`;
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function loadCompanyReport() {
+  try {
+    const r = await api('GET', '/placements/report/company-wise');
+    const rows = (r.companyWiseReport||[]).map(c => `
+      <tr><td><strong>${c.companyName}</strong></td><td>${c.industry}</td>
+      <td>${c.totalPlacements}</td><td>${c.averagePackage} LPA</td></tr>`).join('');
+    document.getElementById('reportContent').innerHTML = `
+      <div class="card report-section"><h3>🏢 Company-wise Placement Report</h3>
+      <table><thead><tr><th>Company</th><th>Industry</th><th>Placements</th><th>Avg Package</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="4">No placements yet</td></tr>'}</tbody></table></div>`;
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+async function loadStudentReport() {
+  try {
+    const r = await api('GET', '/placements/report/student-performance');
+    const rows = (r.allStudents||[]).map(s => `<tr><td>${s.name}</td><td>${s.branch}</td><td>${s.cgpa}</td><td>${badgeStatus(s.status)}</td></tr>`).join('');
+    document.getElementById('reportContent').innerHTML = `
+      <div class="card report-section"><h3>👨‍🎓 Student Performance Report</h3>
+      <table><thead><tr><th>Name</th><th>Branch</th><th>CGPA</th><th>Status</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`;
+  } catch(e) { showToast(e.message,'error'); }
+}
+
+// Init
+loadDashboard();
+</script>
+</body>
+</html>
